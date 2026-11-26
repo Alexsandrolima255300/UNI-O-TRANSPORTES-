@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-A rota server-side está preparada em `/api/ssw/cotacao` (POST). Ela ainda não substitui o cálculo atual do formulário. A ativação no formulário deve ocorrer somente depois de configurar as credenciais e validar uma cotação real de teste com a SSW.
+A rota server-side exige sessão válida de usuário ativo da União (JWT do Supabase) e está preparada em `/api/ssw/cotacao` (POST). Ela ainda não substitui o cálculo atual do formulário. A ativação no formulário deve ocorrer somente depois de configurar as credenciais e validar uma cotação real de teste com a SSW.
 
 ## Variáveis de ambiente da Vercel
 
