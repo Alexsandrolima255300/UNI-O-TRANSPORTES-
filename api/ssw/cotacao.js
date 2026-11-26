@@ -181,6 +181,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Informe CEP de origem e destino com 8 números.' });
     }
 
+    if (!/^[A-Za-z0-9]{3}$/.test(process.env.SSW_DOMINIO)) {
+      return res.status(503).json({ error: 'SSW_DOMINIO precisa conter a sigla de três caracteres da transportadora.', code: 'SSW_CONFIG_INVALID' });
+    }
     const cnpjPagador = digits(process.env.SSW_CNPJ_PAGADOR);
     if (!/^\d{14}$/.test(cnpjPagador)) {
       return res.status(503).json({ error: 'SSW_CNPJ_PAGADOR precisa conter 14 números.', code: 'SSW_CONFIG_INVALID' });
@@ -231,7 +234,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: 'O serviço SSW está indisponível no momento.', code: 'SSW_HTTP_ERROR' });
     }
 
-    if (/<(?:\\w+:)?Fault\\b/i.test(raw)) {
+    if (/<(?:\w+:)?Fault\b/i.test(raw)) {
       const fault = readTag(raw, 'faultstring') || readTag(raw, 'Reason') || 'Falha SOAP retornada pela SSW.';
       console.error('[SSW] SOAP fault:', fault);
       return res.status(502).json({ error: 'A SSW recusou a requisição SOAP. Verifique a configuração do serviço.', code: 'SSW_SOAP_FAULT' });
