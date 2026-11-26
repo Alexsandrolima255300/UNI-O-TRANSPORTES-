@@ -4,6 +4,28 @@
 
 const DEFAULT_ENDPOINT = 'https://ssw.inf.br/ws/sswCotacaoCliente/index.php';
 
+const SUPABASE_URL = 'https://rejyergahvzabyerhjhy.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_A5oVTI7f-c-M1260_Mq1oA_Y2s0J6E8';
+
+async function authorizeRequest(req) {
+  const authorization = String(req.headers?.authorization || '');
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!token) return false;
+
+  const headers = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` };
+  const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers });
+  if (!userResponse.ok) return false;
+  const user = await userResponse.json();
+  if (!user?.id) return false;
+
+  const profileUrl = `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,active`;
+  const profileResponse = await fetch(profileUrl, { headers });
+  if (!profileResponse.ok) return false;
+  const profiles = await profileResponse.json();
+  const profile = Array.isArray(profiles) ? profiles[0] : null;
+  return Boolean(profile && profile.active === true && ['user', 'admin'].includes(profile.role));
+}
+
 const requiredEnv = [
   'SSW_DOMINIO',
   'SSW_LOGIN',
@@ -130,6 +152,16 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Método não permitido.' });
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    if (!(await authorizeRequest(req))) {
+      return res.status(401).json({ error: 'Faça login no sistema da União para solicitar uma cotação.', code: 'AUTH_REQUIRED' });
+    }
+  } catch (authError) {
+    console.error('[SSW] Auth validation error:', authError);
+    return res.status(503).json({ error: 'Não foi possível validar sua sessão. Entre novamente no sistema.', code: 'AUTH_UNAVAILABLE' });
   }
 
   const missing = requiredEnv.filter(key => !process.env[key]);
