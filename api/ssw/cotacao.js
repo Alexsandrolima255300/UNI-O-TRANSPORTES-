@@ -116,7 +116,7 @@ function parseCotacao(rawXml) {
   const erro = Number(erroRaw);
   const mensagem = get('mensagem');
 
-  if (!Number.isInteger(erro)) {
+  if (erroRaw === '' || !Number.isInteger(erro) || ![-2, -1, 0, 1].includes(erro)) {
     throw new Error('A SSW respondeu em formato inesperado. Não foi possível interpretar a cotação.');
   }
 
@@ -227,7 +227,7 @@ export default async function handler(req, res) {
 
     const raw = await response.text();
     if (!response.ok) {
-      console.error('[SSW] HTTP error:', response.status, raw.slice(0, 1000));
+      console.error('[SSW] HTTP error:', response.status);
       return res.status(502).json({ error: 'O serviço SSW está indisponível no momento.', code: 'SSW_HTTP_ERROR' });
     }
 
