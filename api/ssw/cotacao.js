@@ -7,7 +7,7 @@ const SUPABASE_URL = 'https://rejyergahvzabyerhjhy.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_A5oVTI7f-c-M1260_Mq1oA_Y2s0J6E8';
 
 async function authorizeRequest(req) {
-  const token = String(req.headers?.authorization || '').match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = String(req.headers?.authorization || '').match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return false;
   const headers = { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` };
   const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers });
@@ -21,14 +21,14 @@ async function authorizeRequest(req) {
   return Boolean(profile && profile.active === true && ['user', 'admin'].includes(profile.role));
 }
 
-const digits = value => String(value ?? '').replace(/\\D/g, '');
+const digits = value => String(value ?? '').replace(/\D/g, '');
 const xmlEscape = value => String(value ?? '').replace(/[<>&'"]/g, c => ({
   '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'
 })[c]);
 
 function decodeXml(value) {
   return String(value ?? '')
-    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
     .replace(/&amp;/g, '&')
@@ -65,7 +65,7 @@ function config() {
     error.status = 503; error.code = 'SSW_CONFIG_INVALID'; throw error;
   }
   const cnpjPagador = digits(process.env.SSW_CNPJ_PAGADOR);
-  if (!/^\\d{14}$/.test(cnpjPagador)) {
+  if (!/^\d{14}$/.test(cnpjPagador)) {
     const error = new Error('SSW_CNPJ_PAGADOR deve conter 14 dígitos.');
     error.status = 503; error.code = 'SSW_CONFIG_INVALID'; throw error;
   }
@@ -112,7 +112,7 @@ async function callSsw(method, params) {
     const error = new Error('O serviço SSW retornou uma resposta HTTP inválida.');
     error.status = 502; error.code = 'SSW_HTTP_ERROR'; throw error;
   }
-  if (/<(?:\\w+:)?Fault\\b/i.test(raw)) {
+  if (/<(?:\w+:)?Fault\b/i.test(raw)) {
     const fault = readTag(raw, 'faultstring') || readTag(raw, 'Text') || 'Falha SOAP.';
     const error = new Error(fault);
     error.status = 502; error.code = 'SSW_SOAP_FAULT'; throw error;
@@ -155,7 +155,7 @@ function parseCotacao(xml) {
 }
 
 function parseMercadorias(xml) {
-  const items = [...String(xml).matchAll(/<(?:\\w+:)?mercadoria(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:\\w+:)?mercadoria>/gi)];
+  const items = [...String(xml).matchAll(/<(?:\w+:)?mercadoria(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?mercadoria>/gi)];
   return items.map(match => ({
     codigo: Number(readTag(match[1], 'codigo')),
     descricao: readTag(match[1], 'descricao')
@@ -211,7 +211,7 @@ export default async function handler(req, res) {
     const valorNF = numberField(input.valorNF, 'valorNF', { min: 0.01, decimals: 2 });
     const optionalCnpj = (value, name) => {
       const result = digits(value);
-      if (result && !/^\\d{14}$/.test(result)) throw new Error(`${name} deve conter 14 dígitos.`);
+      if (result && !/^\d{14}$/.test(result)) throw new Error(`${name} deve conter 14 dígitos.`);
       return result || undefined;
     };
     const yesNo = value => value === true || String(value).toUpperCase() === 'S' ? 'S' : 'N';
